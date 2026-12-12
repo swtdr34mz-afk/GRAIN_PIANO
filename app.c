@@ -710,6 +710,46 @@ static void macro_turn(int m, int32_t e)
     app_say(MACRO[set.preset % NPRESET][m].name, t);
 }
 
+/* MIDI CC, the same scheme in every swtdr34mz FM-1 firmware: the four knobs of each page, in the pages' order, from
+ * CC 20 up - MAIN's on 20-23, PIANO's on 24-27 and so on to CC 63; the pages after the eleventh go on at CC 102 (64 and
+ * up are the pedals and the usual controllers). 0..127 spread over the knob's range. PROGRAM CHANGE picks the preset. */
+#define CC_FIRST 20
+static int cc_slot(uint32_t n)           /* the page * 4 + knob of a CC, or -1 */
+{
+    int i = n >= CC_FIRST && n < 64u ? (int)(n - CC_FIRST) : n >= 102u && n < 120u ? 44 + (int)(n - 102u) : -1;
+    return i >= 0 && i < 4 * NPAGE ? i : -1;
+}
+static void cc_in(uint32_t n, uint32_t v)
+{
+    int i = cc_slot(n), which;
+    uint8_t *k = kv();
+    uint32_t nn;
+    int32_t x;
+    if (i < 0) return;
+    which = PAGE_K[i / 4][i % 4];
+    if (which == K_PRESET) {
+        x = ((int32_t)v * (NPRESET - 1) + 63) / 127;
+        preset_step(x - (int32_t)set.preset);
+        return;
+    }
+    if (which > K_PRESET) {              /* the scale page's: for every preset */
+        uint8_t *g = gk(which, &nn);
+        x = ((int32_t)v * ((int32_t)nn - 1) + 63) / 127;
+        if (x == *g) return;
+        *g = (uint8_t)x;
+        set_dirty = 1;
+        if (which >= K_LEN) { send_loop(); send_params(); }
+    } else {
+        x = knob_names(which, &nn) ? ((int32_t)v * ((int32_t)nn - 1) + 63) / 127 : ((int32_t)v * 100 + 63) / 127;
+        if (x == k[which]) return;
+        k[which] = (uint8_t)x;
+        set_dirty = 1;
+        send_params();
+        g_seq_knob(which, x);
+    }
+    ui.redraw = 1;
+}
+
 static void page_go(int pg)
 {
     ui.page = (uint8_t)pg;
@@ -1417,6 +1457,8 @@ void app_frame(void)
         else if (st == 0xFCu) { g_seq(SEQ_STOP); app_say("LOOP", "STOP"); }
         if ((st & 0xF0u) == 0x90u && d2) g_note_on((int)d1, (float)d1, (float)d2 * (1.0f / 127.0f));
         else if ((st & 0xF0u) == 0x80u || (st & 0xF0u) == 0x90u) g_note_off((int)d1);
+        else if ((st & 0xF0u) == 0xB0u) cc_in(d1, d2);   /* the knobs (CC 20 up) */
+        else if ((st & 0xF0u) == 0xC0u) preset_step((int32_t)(d1 % NPRESET) - (int32_t)set.preset);   /* PROGRAM CHANGE */
     }
     if (ui.ext && now - ui.clk_last > 1000u) { ui.ext = 0; g_tempo(0.0f); ui.redraw = 1; }   /* the clock stopped */
     if (ui.mem && !g_memory_on() && now - ui.mem_t > 300u) { ui.mem = 0; ui.redraw = 1; }   /* (nothing played yet) */
@@ -1451,6 +1493,8 @@ void app_frame(void)
 int app_expect(const char *what, int *got)
 {
     if (!strcmp(what, "hold")) *got = set.hold;
+    else if (!strncmp(what, "k", 1) && what[1] >= '0' && what[1] <= '9') *got = kv()[what[2] ? (what[1] - '0') * 10 + what[2] - '0' : what[1] - '0'];
+    else if (!strcmp(what, "len")) { uint32_t n; *got = *gk(K_LEN, &n); }
     else if (!strcmp(what, "held")) *got = hd.n;
     else if (!strncmp(what, "held", 4) && what[4] >= '0' && what[4] <= '7')   /* held0..held7: the notes */
         *got = what[4] - '0' < hd.n ? (int)(hd.pitch[what[4] - '0'] + 0.5f) : -1;

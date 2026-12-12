@@ -258,3 +258,26 @@ Each preset keeps your changes; SAVE keeps them for good; **HOME held 1 s** brin
 GRAIN PIANO by **swtdr34mz**, GPL-3.0. Piano: **Salamander Grand Piano V3** by Alexander Holm (CC-BY 3.0). Built on
 **fm1-base** (Charles Vestal) and **felucca-bsp** (Leo Kuroshita, Hügelton Instruments). Inspired by **Tonitor**
 (Nuno Zimas). The splash's typeface: **Press Start 2P** (SIL OFL 1.1).
+
+## MIDI CC
+
+Every knob from MIDI CC (any channel), the same scheme in every swtdr34mz FM-1 firmware: each page's K1-K4, the
+pages in their order, from CC 20 up; 0..127 spread over the knob's range.
+
+| page | K1 | K2 | K3 | K4 |
+|---|---|---|---|---|
+| MAIN | 20 | 21 | 22 | 23 |
+| PIANO | 24 | 25 | 26 | 27 |
+| GRAINS | 28 | 29 | 30 | 31 |
+| ENVELOPE | 32 | 33 | 34 | 35 |
+| MOVEMENT | 36 | 37 | 38 | 39 |
+| ROOM | 40 | 41 | 42 | 43 |
+| MAGIC | 44 | 45 | 46 | 47 |
+| TEXTURE | 48 | 49 | 50 | 51 |
+| SCALE | 52 | 53 | 54 | 55 |
+| MAGIC 2 | 56 | 57 | 58 | 59 |
+| PULSE | 60 | 61 | 62 | 63 |
+| LOOP | 102 | 103 | 104 | 105 |
+| SPLIT | 106 | 107 | 108 | 109 |
+
+**PROGRAM CHANGE** 0..n picks the preset (1 = the second, and so on). The pages after the eleventh go on at CC 102 (64 and up are the pedals and the usual controllers).

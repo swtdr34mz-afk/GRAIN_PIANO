@@ -273,3 +273,26 @@ Preset auf Werkseinstellung zurück.
 GRAIN PIANO von **swtdr34mz**, GPL-3.0. Flügel: **Salamander Grand Piano V3** von Alexander Holm (CC-BY 3.0).
 Gebaut auf **fm1-base** (Charles Vestal) und **felucca-bsp** (Leo Kuroshita, Hügelton Instruments). Inspiriert von
 **Tonitor** (Nuno Zimas). Schrift des Startbildschirms: **Press Start 2P** (SIL OFL 1.1).
+
+## MIDI CC
+
+Jeder Regler per MIDI CC (jeder Kanal), dasselbe Schema in jeder swtdr34mz-FM-1-Firmware: K1-K4 jeder Seite, die
+Seiten in ihrer Reihenfolge, ab CC 20; 0..127 über den ganzen Weg des Reglers.
+
+| Seite | K1 | K2 | K3 | K4 |
+|---|---|---|---|---|
+| MAIN | 20 | 21 | 22 | 23 |
+| PIANO | 24 | 25 | 26 | 27 |
+| GRAINS | 28 | 29 | 30 | 31 |
+| ENVELOPE | 32 | 33 | 34 | 35 |
+| MOVEMENT | 36 | 37 | 38 | 39 |
+| ROOM | 40 | 41 | 42 | 43 |
+| MAGIC | 44 | 45 | 46 | 47 |
+| TEXTURE | 48 | 49 | 50 | 51 |
+| SCALE | 52 | 53 | 54 | 55 |
+| MAGIC 2 | 56 | 57 | 58 | 59 |
+| PULSE | 60 | 61 | 62 | 63 |
+| LOOP | 102 | 103 | 104 | 105 |
+| SPLIT | 106 | 107 | 108 | 109 |
+
+**PROGRAM CHANGE** 0..n wählt das Preset (1 = das zweite usw.). Die Seiten nach der elften gehen bei CC 102 weiter (ab 64 liegen Pedale und die üblichen Controller).

@@ -1,0 +1,26 @@
+# MIDI CC and PROGRAM CHANGE (the scheme of every swtdr34mz FM-1 firmware: CC 20-23 MAIN's knobs, then 4 a page;
+# the pages after the eleventh from CC 102)
+#   build/host/grainpiano_host tests/midi.txt build/host
+wait 3200
+expect preset 0
+midi C0 02 00
+wait 50
+expect preset 2
+midi C0 00 00
+wait 50
+expect preset 0
+# MAIN's first knob (POSITION, K_POS = 5) from CC 20, 0..100
+midi B0 14 00
+wait 50
+expect k5 0
+midi B0 14 7F
+wait 50
+expect k5 100
+# GRAINS (the third page): CC 31 its SPRAY (K_SPRAY = 6)
+midi B0 1F 40
+wait 50
+expect k6 50
+# LOOP (the twelfth page): CC 102 its LENGTH, a choice of 5
+midi B0 66 7F
+wait 50
+expect len 4

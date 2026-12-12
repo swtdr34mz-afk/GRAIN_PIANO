@@ -60,3 +60,11 @@ with the `.fwsc`. On a computer: `git clone --recursive`, then `python3 fm1-base
 
 GPL-3.0-only (see `LICENSE`). The piano samples (`res/piano.bin`, from `tools/make_piano.py`): Salamander Grand Piano
 V3 by Alexander Holm, CC-BY 3.0. fm1-base and felucca-bsp stay under MPL-2.0. See `CREDITS.md`.
+
+## v1.6.0: MIDI CC
+
+<!-- no-announce -->
+Every knob from MIDI CC: each page's K1-K4 in the pages' order from CC 20 (MAIN 20-23 ... SPLIT 106-109),
+0..127 over the knob's range - the scheme all swtdr34mz FM-1 firmwares share. The pages after the eleventh go on at CC 102. PROGRAM CHANGE picks the preset.
+(Thanks eighthblackbird for the wish!)
+
