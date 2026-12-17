@@ -36,6 +36,7 @@ note's pitch, taken from a point that moves through the sound (from the hammer t
 | REC | on the LOOP page: record (a bar counted in; again: stop recording; held 1 s: clear). Elsewhere MEMORY: the last 2 seconds played, frozen into a cloud of their own; REC again, it fades |
 | LFO again | PULSE: the grains in bursts on the beat (OFF, 1/4, 1/8, 1/8T, 1/16, 1/32), BPM (70..170; an outside MIDI clock wins: EXT), SWING, PUMP (the sound ducking on each beat) |
 | SEQ | LOOP: a sequencer of 1 to 16 bars recording notes and knob moves (K1..K4, the macros), played back live: LENGTH, QUANTIZE, CLICK, BPM |
+| SEQ again | MIDI: MIDI IN (USB+TRS, USB or TRS only), NOTES IN (off: only clock and start / stop come in), CLOCK IN, NOTES OUT. For every preset; not on CC |
 | ARP | SCALE (for every preset): SCALE, ROOT, KEYS (SNAP: each key to the scale's step at or below it; WHITE: the white keys in a row, the black ones silent; ALL: every key the next step), LIGHT (the roots' keys lit) |
 | K1..K4 | The page's four knobs |
 | PRESET | The preset: CONCERT GRAND, FELT PIANO, CLOUD, AURORA, MIDNIGHT RAIN, DREAMCORE, UNDERWATER, STARDUST. Each keeps your changes |
@@ -68,3 +69,11 @@ Every knob from MIDI CC: each page's K1-K4 in the pages' order from CC 20 (MAIN 
 0..127 over the knob's range - the scheme all swtdr34mz FM-1 firmwares share. The pages after the eleventh go on at CC 102. PROGRAM CHANGE picks the preset.
 (Thanks eighthblackbird for the wish!)
 
+
+## v1.7.0: MIDI page, gentler texture
+
+- **MIDI page** (press SEQ twice): choose where MIDI comes in (USB + TRS, USB only or TRS only), turn **NOTES IN** off to
+  take only clock and start / stop (clock in only), turn **CLOCK IN** or **NOTES OUT** off. Kept for every preset.
+- **TEXTURE LEVEL** fades in much more gently at the bottom: the first clicks are a whisper of dust, not a lot. The
+  presets sound as before.
+(Thanks gooberidaho for both ideas!)

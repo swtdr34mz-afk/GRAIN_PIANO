@@ -29,7 +29,8 @@
 /* ------------------------------------------------------------------ the knobs --- */
 enum { K_TONE, K_DYN, K_MIX, K_SIZE, K_DENS, K_POS, K_SPRAY, K_ATK, K_REL, K_PEDAL, K_FREEZE, K_LRATE, K_LDEPTH,
        K_LTARGET, K_WOBBLE, K_RSIZE, K_RMIX, K_DELAY, K_FELT, K_REV, K_HALO, K_HAMT, K_WIDTH, K_TEX, K_TLEV, K_TCHAR,
-       K_TREACT, K_PRESS, K_PAMT, K_MLEV, K_MSCAN, K_PULSE, K_BPM, K_SWING, K_PUMP, K_M1, K_M2, NK, K_PRESET = 100, K_SCALE, K_ROOT, K_KEYS, K_LIGHT, K_LEN, K_QUANT, K_CLICK, K_TEMPO, K_SOCT, K_SPOINT, K_SLSC };   /* (100..: not a preset's own) */
+       K_TREACT, K_PRESS, K_PAMT, K_MLEV, K_MSCAN, K_PULSE, K_BPM, K_SWING, K_PUMP, K_M1, K_M2, NK, K_PRESET = 100, K_SCALE, K_ROOT, K_KEYS, K_LIGHT, K_LEN, K_QUANT, K_CLICK, K_TEMPO, K_SOCT, K_SPOINT, K_SLSC,
+       K_MIN, K_MNOTE, K_MCLK, K_MOUT };   /* (100..: not a preset's own) */
 static const char *const K_NAME[NK] = {"TONE", "DYNAMICS", "MIX", "SIZE", "DENSITY", "POSITION", "SPRAY", "ATTACK",
     "RELEASE", "PEDAL", "FREEZE", "RATE", "DEPTH", "TARGET", "WOBBLE", "ROOM", "REVERB", "DELAY", "FELT", "REVERSE",
     "HALO", "HALO MIX", "WIDTH", "TEXTURE", "LEVEL", "CHAR", "REACT", "PRESSURE", "AMOUNT", "MEMORY", "WANDER", "PULSE",
@@ -52,9 +53,9 @@ static const char *const *knob_names(int k, uint32_t *n)
 }
 
 enum { PG_MAIN, PG_SEL, PG_EDIT, PG_ENV, PG_LFO, PG_FX, PG_MAGIC, PG_TEX, PG_SCALE, PG_MAGIC2, PG_PULSE, PG_LOOP, PG_SPLIT,
-       NPAGE };
+       PG_MIDI, NPAGE };
 static const char *const PAGE_NAME[NPAGE] = {"MAIN", "PIANO", "GRAINS", "ENVELOPE", "MOVEMENT", "ROOM", "MAGIC",
-                                             "TEXTURE", "SCALE", "MAGIC 2", "PULSE", "LOOP", "SPLIT"};
+                                             "TEXTURE", "SCALE", "MAGIC 2", "PULSE", "LOOP", "SPLIT", "MIDI"};
 static const uint8_t PAGE_K[NPAGE][4] = {
     {K_POS, K_DENS, K_SIZE, K_MIX},
     {K_PRESET, K_TONE, K_DYN, K_MIX},
@@ -69,6 +70,7 @@ static const uint8_t PAGE_K[NPAGE][4] = {
     {K_PULSE, K_TEMPO, K_SWING, K_PUMP},
     {K_LEN, K_QUANT, K_CLICK, K_TEMPO},
     {K_SOCT, K_SPOINT, K_SLSC, K_SCALE},
+    {K_MIN, K_MNOTE, K_MCLK, K_MOUT},   /* MIDI: for every preset, not on CC */
 };
 
 /* ------------------------------------------------------------------ the presets --- */
@@ -154,6 +156,10 @@ static void settings_load(void)
     if (set.rsv2[12] != 0xA5u || set.rsv2[9] > 3u || set.rsv2[10] > NKEYS - 2u || set.rsv2[11] > 15u)   /* (15 scales) */ {
         set.rsv2[9] = 0; set.rsv2[10] = 6; set.rsv2[11] = 0; set.rsv2[12] = 0xA5u;   /* SPLIT: off, at C4, the same scale */
     }
+    if (set.rsv1[0] > 2u) set.rsv1[0] = 0;   /* the MIDI page: USB+TRS, notes, clock and notes out on */
+    if (set.rsv2[13] > 1u) set.rsv2[13] = 0;
+    if (set.rsv2[14] > 1u) set.rsv2[14] = 0;
+    if (set.rsv2[15] > 1u) set.rsv2[15] = 0;
 }
 
 static uint8_t *kv(void) { return set.k[set.preset]; }
@@ -354,6 +360,7 @@ static float last_pitch;                 /* (the host's checks: the last key's p
 static int note_id(uint32_t k) { return 128 + (int)k + 27 * (set.octave + 2); }
 static void midi_note(int on, int note, int vel)
 {
+    if (on && set.rsv2[15]) return;      /* the MIDI page: NOTES OUT off (note offs still go: nothing hangs) */
     plat_midi_send((on ? 0x09u | 0x90u << 8 : 0x08u | 0x80u << 8) | (uint32_t)note << 16 | (uint32_t)(on ? vel : 64) << 24,
                    TO_USB);
 }
@@ -578,11 +585,12 @@ static const char *const QUANT_NAME[4] = {"OFF", "1/16", "1/8", "1/8T"};
 static const char *const CLICK_NAME[NCLICK] = {"OFF", "REC", "ON"};
 static uint8_t *gk(int which, uint32_t *n)
 {
-    static const uint8_t N[11] = {NSCALE, 12, NKEYMODE, 2, 5, 4, NCLICK, 101, 4, NKEYS - 1, NSCALE + 1};
-    static const uint8_t AT[11] = {0, 1, 2, 3, 4, 5, 6, 7, 9, 10, 11};   /* (rsv2[8] marks the loop's defaults) */
+    static const uint8_t N[15] = {NSCALE, 12, NKEYMODE, 2, 5, 4, NCLICK, 101, 4, NKEYS - 1, NSCALE + 1, 3, 2, 2, 2};
+    static const uint8_t AT[15] = {0, 1, 2, 3, 4, 5, 6, 7, 9, 10, 11, 0, 13, 14, 15};   /* (rsv2[8], [12] mark defaults) */
     uint32_t i = (uint32_t)(which - K_SCALE);
-    if (i > 10u) i = 0;
+    if (i > 14u) i = 0;
     *n = N[i];
+    if (which == K_MIN) return &set.rsv1[0];   /* (MIDI IN: rsv2 is full there) */
     return &set.rsv2[AT[i]];
 }
 static const char *gk_text(int which, int shrt)
@@ -604,6 +612,8 @@ static const char *gk_text(int which, int shrt)
         kn[0] = 0; text_cat(kn, N[m % 12u]); int_text((int32_t)(m / 12u) - 1, o); text_cat(kn, o);
         return kn;
     }
+    if (which == K_MIN) { static const char *const I[3] = {"USB+TRS", "USB", "TRS"}; return I[v % 3u]; }
+    if (which == K_MNOTE || which == K_MCLK || which == K_MOUT) return v ? "OFF" : "ON";
     if (which == K_SLSC) return v == 0u ? "SAME" : shrt ? SCALES[v - 1u].shrt : SCALES[v - 1u].name;
     if (which == K_TEMPO) {              /* the tempo, or the outside clock's */
         if (ui.ext) return "EXT";
@@ -637,10 +647,10 @@ static void value_text(int which, char *t)   /* a knob's value as shown */
 }
 static const char *knob_name(int which)
 {
-    static const char *const G[11] = {"SCALE", "ROOT", "KEYS", "LIGHT", "LENGTH", "QUANTIZE", "CLICK", "BPM", "OCTAVE",
-                                      "SPLIT", "LEFT"};
+    static const char *const G[15] = {"SCALE", "ROOT", "KEYS", "LIGHT", "LENGTH", "QUANTIZE", "CLICK", "BPM", "OCTAVE",
+                                      "SPLIT", "LEFT", "MIDI IN", "NOTES IN", "CLOCK IN", "NOTES OUT"};
     if (which == K_SCALE && ui.page == PG_SPLIT) return "RIGHT";
-    return which == K_PRESET ? "PRESET" : which > K_PRESET ? G[(uint32_t)(which - K_SCALE) % 11u] : K_NAME[which];
+    return which == K_PRESET ? "PRESET" : which > K_PRESET ? G[(uint32_t)(which - K_SCALE) % 15u] : K_NAME[which];
 }
 
 static void preset_step(int32_t d)
@@ -666,7 +676,7 @@ static void knob_turn(int which, int32_t e)
         if (v == *g) return;
         *g = (uint8_t)v;
         set_dirty = 1;
-        if (which >= K_LEN) { send_loop(); send_params(); }
+        if (which >= K_LEN && which < K_MIN) { send_loop(); send_params(); }
         app_say(knob_name(which), gk_text(which, 0));
         return;
     }
@@ -725,7 +735,7 @@ static void cc_in(uint32_t n, uint32_t v)
     uint8_t *k = kv();
     uint32_t nn;
     int32_t x;
-    if (i < 0) return;
+    if (i < 0 || i / 4 == PG_MIDI) return;   /* (the MIDI page not from MIDI: it could lock itself out) */
     which = PAGE_K[i / 4][i % 4];
     if (which == K_PRESET) {
         x = ((int32_t)v * (NPRESET - 1) + 63) / 127;
@@ -821,7 +831,7 @@ static void input(void)
         case B_EDIT: page_go(ui.page == PG_EDIT ? PG_TEX : PG_EDIT); break;   /* again: TEXTURE */
         case B_GLO: page_go(ui.page == PG_MAGIC ? PG_MAGIC2 : PG_MAGIC); break;   /* again: the second page */
         case B_ARP: page_go(PG_SCALE); break;
-        case B_SEQ: page_go(PG_LOOP); break;
+        case B_SEQ: page_go(ui.page == PG_LOOP ? PG_MIDI : PG_LOOP); break;   /* again: MIDI */
         case B_REC:                      /* on LOOP: record (decided on release: held 1 s, the loop is cleared);
                                           * elsewhere MEMORY: the last seconds played, frozen into a cloud */
             if (ui.page == PG_LOOP) { ui.rec_t = now ? now : 1u; break; }
@@ -1443,7 +1453,11 @@ void app_frame(void)
     input();
     while (plat_midi_in(&pkt, &port)) {  /* MIDI in plays the piano (any channel) */
         uint32_t st = (pkt >> 8) & 0xFFu, d1 = (pkt >> 16) & 0x7Fu, d2 = (pkt >> 24) & 0x7Fu;
-        (void)port;
+        {                                /* the MIDI page: which jack, notes and clock in or not */
+            uint32_t in = set.rsv1[0] % 3u;
+            if ((in == 1u && port == PORT_TRS) || (in == 2u && port != PORT_TRS)) continue;
+            if (st >= 0xF8u ? set.rsv2[14] != 0u : set.rsv2[13] != 0u) continue;
+        }
         if (st == 0xF8u) {               /* an outside clock: its tempo from each 24 ticks (a beat) */
             if (now - ui.clk_last > 500u) { ui.clk_n = 0; ui.clk_t0 = now; }
             ui.clk_last = now;

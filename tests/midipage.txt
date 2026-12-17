@@ -1,0 +1,41 @@
+# The MIDI page (SEQ twice): which jack, notes in, clock in, notes out - issue #1
+#   build/host/grainpiano_host tests/midipage.txt build/host
+wait 3200
+tap SEQ
+wait 30
+expect page 11
+tap SEQ
+wait 30
+expect page 13
+shot midipage.png
+midi B0 14 7F
+wait 50
+expect k5 100
+# NOTES IN off (K2): notes, CC and program change are ignored, clock still comes in
+turn K2 1
+wait 50
+midi B0 14 00
+wait 50
+expect k5 100
+midi C0 02 00
+wait 50
+expect preset 0
+turn K2 -1
+wait 50
+midi B0 14 00
+wait 50
+expect k5 0
+# MIDI IN = TRS (K1 twice): what comes over USB is ignored
+turn K1 1
+turn K1 1
+wait 50
+midi B0 14 7F
+wait 50
+expect k5 0
+shot midipage_trs.png
+turn K1 -1
+turn K1 -1
+wait 50
+midi B0 14 7F
+wait 50
+expect k5 100
