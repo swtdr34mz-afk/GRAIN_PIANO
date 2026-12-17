@@ -1029,8 +1029,11 @@ void g_render(int32_t *lr, uint32_t n, float gain)
             rv_dd[i] = E.rv_d[i] + (i & 1 ? 3.0f : -3.0f) * fm_sin_turns(E.rv_mph + 0.25f * (float)i) + 4.0f;
         {                               /* each texture levelled: at LEVEL 100 about as loud as the piano */
             static const float TG[NTEX] = {0.0f, 2.3f, 3.5f, 5.0f, 3.0f, 2.0f, 6.0f};
+            /* LEVEL^1.5; below 25 % it fades in more gently still (x4 per 25 %): the first clicks a whisper,
+             * the presets (30 and up) as before */
+            float lv = p->tlev * fm_sqrtf(p->tlev) * (p->tlev < 0.25f ? p->tlev * 4.0f : 1.0f);
             txg = p->tex != TEX_OFF && p->tex < NTEX ?
-                  p->tlev * fm_sqrtf(p->tlev) * 0.6f * TG[p->tex] * (1.0f - p->treact + p->treact * E.act) : 0.0f;
+                  lv * 0.6f * TG[p->tex] * (1.0f - p->treact + p->treact * E.act) : 0.0f;
         }
         if (txg > 0.0f) texture_chunk(p, cn);
         send_d = p->delay * 0.8f;
